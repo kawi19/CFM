@@ -3,4 +3,7 @@ wandb/
 __pycache__/
 **/__pycache__/
 output/
+/SAE/
+/run_deps/
+/cfm/clip_dinoiser_backbone/checkpoints/
 

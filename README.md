@@ -151,12 +151,8 @@ dataset
 │   │   │   │   ├── train.txt
 │   │   │   │   ├── val.txt
 ```
-#### Image Captioning datasets
-We use MS-COCO for evaluating the captioning performance of our concept bottleneck model.
-* Download the images and annotations:
-    * Download [train_captions](https://drive.google.com/file/d/1D3EzUK1d1lNhD2hAvRiKPThidiVbP2K_/view?usp=sharing) to `data/coco/annotations`.
-    * Download [training images](http://images.cocodataset.org/zips/train2014.zip) and [validation images](http://images.cocodataset.org/zips/val2014.zip) and unzip (We use Karpathy et el. split).
-* Set the paths to the datasets in `config.py`.
+#### Image Captioning
+For image captioning (data, training, inference and concept steering), please refer to the [captioner/](captioner/README.md) folder.
 ## Usage
 ### Training (Can be skipped if you want to directly use the provided checkpoints and assigned names for concepts)
 #### Concept Mapping: Training a Matryoshka BatchTopK Sparse Autoencoder (SAE)
