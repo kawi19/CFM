@@ -6,4 +6,6 @@ output/
 /SAE/
 /run_deps/
 /cfm/clip_dinoiser_backbone/checkpoints/
+/cfm/clip_dinoiser_backbone/checkpoints_openai/
+/third_party/
 

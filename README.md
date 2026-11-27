@@ -109,7 +109,7 @@ These are the datasets on which linear probes are trained on the learnt concept 
 
 * Download the respective datasets:
     * [Places365](https://pytorch.org/vision/main/generated/torchvision.datasets.Places365.html)
-    * [ImageNet](https://www.image-net.org/)
+    * [ImageNet](https://www.image-net.org/): the validation images need to be sorted into one folder per class under `<imagenet_root>/val_categorized` (same layout as `<imagenet_root>/train`).
 * Set the paths to the datasets in `config.py`.
 #### Segmentation evaluation datasets
 Please follow the [MMSeg data preparation document](https://github.com/open-mmlab/mmsegmentation/blob/main/docs/en/user_guides/2_dataset_prepare.md). 
@@ -130,13 +130,11 @@ dataset
 │   ├── gtFine
 │   │   ├── train
 │   │   ├── val
-├── ms_coco_17
+├── coco_stuff164k
 │   ├── images
-│   │   ├── train2017
 │   │   ├── val2017
 │   ├── annotations
-│   │   ├── object
-│   │   ├── stuff
+│   │   ├── val2017  # *_labelTrainIds.png (COCO-Stuff) and *_instanceTrainIds.png (COCO-Object)
 ├── PascalVOC
 │   ├── VOC2012
 │   │   ├── JPEGImages
@@ -203,9 +201,51 @@ Explore the `cfm_introduction.ipynb` notebook for a hands-on guide on running CF
 python scripts/visualization/save_top_images_per_concept.py --probe_dataset cc12m --probe_split "train" 
 ```
 ### Evaluation
+All commands below use the released SAE checkpoint (the default arguments). Run them from the repository root.
+
+#### Interpretability metrics: Locality, Consistency, Impurity (Fig. 3)
+Compute the metrics for one dataset, then summarize them:
 ```
-Coming soon!
+python scripts/evaluation/interpretability/eval_concept_metrics.py --dataset partimagenet --partimagenet_root <PartImageNet_Seg/PartImageNet>
+python scripts/evaluation/interpretability/summarize_concept_metrics.py --run "label=CFM,sae_dataset=cc12m,sae_type=matryoshka,img_enc_name=dinoclip_ViT-B/16,k=12,expansion_factor=16,lr=0.0001" \
+    --metrics_subdir part_imagenet --dataset_title PartImageNet --plot_prefix partimagenet --summary_prefix partimagenet --background_label 40 --min_images 5
+
+python scripts/evaluation/interpretability/eval_concept_metrics.py --dataset coco_stuff --coco_root <coco_stuff164k> --old_coco_label_mode
+python scripts/evaluation/interpretability/summarize_concept_metrics.py --run "label=CFM,sae_dataset=cc12m,sae_type=matryoshka,img_enc_name=dinoclip_ViT-B/16,k=12,expansion_factor=16,lr=0.0001" \
+    --metrics_subdir coco_stuff --dataset_title COCO-Stuff --plot_prefix coco --summary_prefix coco --background_label 0 --min_images 20
 ```
+In the summary, `part_iou_mean_fg` is Locality, `consistent_iou_mean_fg` is Consistency and `impurity_mean_masked` is Impurity. PartImageNet expects `images/val` and `annotations/val`; COCO-Stuff (with `--old_coco_label_mode`) expects `images/val2017` and `stuffthingmaps/val2017` (from `stuffthingmaps_trainval2017.zip` of the [COCO-Stuff repository](https://github.com/nightrome/cocostuff)).
+
+#### C<sup>2</sup>-Score (Fig. 3)
+The C<sup>2</sup>-Score uses the implementation from [FaCT](https://github.com/m-parchami/FaCT). Clone it into `third_party/FaCT`, set the ImageNet path in `config.py`, then dump the top-activating images per concept and score them:
+```
+git clone https://github.com/m-parchami/FaCT.git third_party/FaCT
+python scripts/evaluation/c2/save_c2_top_activations.py --probe_dataset imagenet --probe_split val --top_k 10 --min_activation 0.1 --output_dir output/c2_dump
+python scripts/evaluation/c2/run_c2_score.py --concept_dump_path output/c2_dump --method_name cfm --min_entry_count 10 --output_path output/cfm_c2_scores.pt
+```
+
+#### Open-vocabulary segmentation (Tab. 1)
+Segmentation needs MMSegmentation and a separate environment:
+```
+conda create -n cfm-seg python=3.10 && conda activate cfm-seg
+pip install -r requirements-segmentation.txt && pip install -e .
+```
+Set `data_root` in the dataset configs in `open_seg_configs/` (see the dataset layout above), then evaluate one or more configs:
+```
+python scripts/evaluation/segmentation/eval_open_vocab_segmentation.py --upsampler bilinear \
+    --dataset_config_name cfg_voc20 --dataset_config_name cfg_ade20k
+```
+Without background prompt: `cfg_voc20`, `cfg_context59`, `cfg_coco_stuff164k`, `cfg_city_scapes`, `cfg_ade20k`. With background prompt: `cfg_context60`, `cfg_coco_object`, `cfg_voc21`. COCO-Stuff and Cityscapes need the label conversion from the [MMSeg data preparation](https://github.com/open-mmlab/mmsegmentation/blob/main/docs/en/user_guides/2_dataset_prepare.md). `--method clip_dinoiser` evaluates the opaque CLIP-DINOiser baseline. `--upsampler anyup` gives the CFM<sup>+(AnyUp)</sup> rows, but AnyUp requires torch>=2.4, which this environment does not provide.
+
+#### Classification probes (Tab. 2)
+With the released checkpoint, this reproduces the classification results (IMN, Places) of the 8k (Default) row in Tab. 2. Save the dense features and train the probe with the best configuration of the hyperparameter sweep in App. B.5 (selected on a held-out 10% of the training set):
+```
+python scripts/save_dense_features.py --probe_dataset imagenet
+python scripts/evaluation/classification/train_linear_probe.py --probe_dataset imagenet --probe_aggregation_method mean_max \
+    --probe_train_bs 512 --probe_lr 1e-4 --probe_sparsity_loss L1 --probe_sparsity_loss_lambda 8
+```
+For Places365, use `--probe_dataset places365` and `--probe_sparsity_loss_lambda 4`.
+
 ---
 ## Citation
 

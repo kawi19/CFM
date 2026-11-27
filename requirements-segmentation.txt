@@ -1,0 +1,36 @@
+# Separate environment for the open-vocabulary segmentation evaluation
+# (scripts/evaluation/segmentation/eval_open_vocab_segmentation.py).
+#
+# mmcv 2.1.0 ships prebuilt CUDA ops only for specific torch/CUDA combinations, so this
+# environment pins an older torch than requirements.txt. Use Python 3.10:
+#   conda create -n cfm-seg python=3.10 && conda activate cfm-seg
+#   pip install -r requirements-segmentation.txt && pip install -e .
+#
+# Note: the "+AnyUp" upsampler (--upsampler anyup) needs torch>=2.4 (nn.RMSNorm), which this
+# environment does not provide; --upsampler bilinear works as-is.
+
+--extra-index-url https://download.pytorch.org/whl/cu121
+-f https://download.openmmlab.com/mmcv/dist/cu121/torch2.1/index.html
+
+torch==2.1.0+cu121
+torchvision==0.16.0+cu121
+mmcv==2.1.0
+mmengine==0.10.7
+mmsegmentation==1.2.2
+open-clip-torch==2.24.0
+dictionary-learning==0.1.0
+hydra-core==1.3.2
+omegaconf==2.3.0
+webdataset==1.0.2
+numpy==1.26.4
+opencv-python==4.11.0.86
+pillow==10.3.0
+ftfy==6.3.1
+regex==2026.2.19
+prettytable==3.17.0
+scipy==1.13.1
+timm==0.9.16
+huggingface-hub==0.23.2
+transformers==4.41.2
+safetensors==0.4.3
+einops==0.7.0
